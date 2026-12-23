@@ -47,6 +47,10 @@ fn main() {
     let mediapipe = env::var("VT_BACKEND_MEDIAPIPE")
         .map(|value| !value.is_empty() && value != "0")
         .unwrap_or(false);
+    println!("cargo:rustc-check-cfg=cfg(vt_mediapipe)");
+    if mediapipe {
+        println!("cargo:rustc-cfg=vt_mediapipe");
+    }
 
     let mut build = cc::Build::new();
     build

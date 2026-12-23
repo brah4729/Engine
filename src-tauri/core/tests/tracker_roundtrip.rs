@@ -72,11 +72,23 @@ fn tracker_roundtrip_into_solver() {
     }
     assert_eq!(ffi::abi_version(), VT_ABI_VERSION);
 
-    // 2. The backend the contract expects is the dependency-free synthetic one.
+    // 2. The default build uses the dependency-free synthetic backend; a build
+    //    with VT_BACKEND_MEDIAPIPE swaps in the MediaPipe Holistic backend.
     assert_eq!(ffi::init(), 0, "vt_init failed: {}", ffi::last_error());
     let backend = ffi::backend_name();
     assert!(!backend.is_empty() && backend != "none", "no backend: {backend:?}");
+    #[cfg(vt_mediapipe)]
+    assert_eq!(backend, "mediapipe");
+    #[cfg(not(vt_mediapipe))]
     assert_eq!(backend, "synthetic");
+
+    // The MediaPipe backend needs a camera, the holistic model bundle and the
+    // native MediaPipe libraries at runtime. Those are environment concerns,
+    // not crate concerns, so the runtime roundtrip below is only exercised by
+    // the dependency-free synthetic build.
+    if cfg!(vt_mediapipe) {
+        return;
+    }
 
     // 3. Start it. No camera exists here, so the synthetic backend must still
     //    be able to produce frames at the requested rate.
